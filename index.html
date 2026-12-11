@@ -33,8 +33,9 @@
 
   * { box-sizing: border-box; margin: 0; }
   html { -webkit-text-size-adjust: 100%; }
+  html, body { height: 100%; overflow: hidden; overscroll-behavior: none; }
   body {
-    background: var(--morning);
+    background: var(--late);
     color: var(--ink);
     font-family: var(--body);
     font-size: 1.0625rem;
@@ -46,10 +47,48 @@
   a:hover { color: var(--apricot-deep); }
   a:focus-visible { outline: 3px solid var(--apricot); outline-offset: 3px; border-radius: 2px; }
 
+  /* ---------- three full-screen pages, one at a time ---------- */
+  .pages { position: fixed; inset: 0; overflow: hidden; }
+  .stack {
+    height: 100%;
+    transform: translateY(calc(var(--page, 0) * -100%));
+    transition: transform .9s cubic-bezier(.76, 0, .24, 1);
+  }
+  .page { height: 100%; overflow: hidden; position: relative; }
+  /* the page coming in lifts its content a little after the slide starts */
+  .page > .enter { transition: opacity .6s ease .35s, translate .8s cubic-bezier(.2, .7, .2, 1) .3s; }
+  .page[inert] > .enter { opacity: 0; translate: 0 32px; transition-delay: 0s; transition-duration: .3s; }
+
+  .dots {
+    position: fixed;
+    right: clamp(10px, 2vw, 24px);
+    top: 50%;
+    translate: 0 -50%;
+    display: grid;
+    gap: 6px;
+    z-index: 2;
+  }
+  .dots button {
+    width: 28px; height: 28px;
+    display: grid; place-items: center;
+    border: 0; background: none; padding: 0;
+    cursor: pointer;
+    color: var(--moon);
+  }
+  .dots button::before {
+    content: "";
+    width: 7px; height: 7px;
+    border-radius: 50%;
+    background: currentColor;
+    opacity: .4;
+    transition: opacity .3s, scale .3s;
+  }
+  .dots button[aria-current="true"]::before { opacity: 1; scale: 1.45; }
+  .dots button:focus-visible { outline: 2px solid var(--apricot); border-radius: 50%; }
+  :root[data-page="0"]:not([data-dark="true"]) .dots button { color: var(--ink); }
+
   /* ---------- hero ---------- */
   .hero {
-    min-height: 88vh;
-    min-height: 88svh;
     display: grid;
     align-content: end;
     padding: 18vh var(--gutter) 12vh;
@@ -122,9 +161,11 @@
 
   /* ---------- projects slideshow ---------- */
   .projects {
-    background: var(--late);
+    height: 100%;
+    display: grid;
+    grid-template-rows: auto minmax(0, 1fr) auto;
     color: var(--moon);
-    padding: clamp(56px, 8vw, 104px) 0 clamp(40px, 6vw, 72px);
+    padding: clamp(28px, 7vh, 88px) 0 clamp(20px, 5vh, 56px);
   }
   .projects-head {
     padding: 0 var(--gutter);
@@ -133,7 +174,7 @@
     align-items: end;
     justify-content: space-between;
     gap: 20px 32px;
-    margin-bottom: clamp(24px, 4vw, 40px);
+    margin-bottom: clamp(16px, 4vh, 40px);
   }
   .projects-head h2 {
     font-family: var(--display);
@@ -157,6 +198,7 @@
   .tabs button[aria-current="true"] { background: var(--moon); color: var(--late); border-color: transparent; }
 
   .track {
+    min-height: 0;
     display: grid;
     grid-auto-flow: column;
     grid-auto-columns: 100%;
@@ -169,18 +211,21 @@
   .track:focus-visible { outline: 3px solid var(--apricot); outline-offset: -3px; }
   .slide {
     scroll-snap-align: start;
-    padding: 0 var(--gutter);
+    padding: 0 max(var(--gutter), 56px) 0 var(--gutter);
     display: grid;
     grid-template-columns: minmax(0, 1.6fr) minmax(15rem, 1fr);
     gap: clamp(24px, 4vw, 56px);
     align-items: center;
+    min-height: 0;
   }
-  .slide { --shot-h: clamp(260px, 46vw, 520px); }
-  .shot { height: var(--shot-h); display: grid; place-items: center; }
+  .shot { height: 100%; max-height: 560px; min-height: 0; display: grid; place-items: center; position: relative; }
   .shot img {
     display: block;
+    position: absolute;
+    inset: 0;
+    margin: auto;
     max-width: 100%;
-    max-height: var(--shot-h);
+    max-height: 100%;
     border-radius: 12px;
     box-shadow: 0 0 0 1px rgba(255, 255, 255, .08), 0 28px 60px -24px rgba(0, 0, 0, .7);
   }
@@ -214,7 +259,7 @@
   .slide p { margin-top: .75rem; }
   .slide .made { margin-top: 1rem; font-size: .92rem; font-style: italic; color: var(--moon-soft); }
 
-  .controls { display: flex; align-items: center; gap: 12px; padding: clamp(24px, 3vw, 36px) var(--gutter) 0; }
+  .controls { display: flex; align-items: center; gap: 12px; padding: clamp(16px, 3vh, 36px) var(--gutter) 0; }
   .controls button {
     width: 44px; height: 44px;
     border-radius: 50%;
@@ -231,11 +276,13 @@
 
   /* ---------- older + contact ---------- */
   .after {
+    display: grid;
+    align-content: center;
     background: var(--late);
     color: var(--moon);
-    padding: clamp(48px, 7vw, 88px) var(--gutter) clamp(64px, 10vw, 120px);
+    padding: clamp(32px, 8vh, 96px) max(var(--gutter), 56px) clamp(32px, 8vh, 96px) var(--gutter);
   }
-  .after .col { max-width: var(--measure); padding-top: clamp(32px, 5vw, 56px); border-top: 1px solid #2E3556; }
+  .after .col { max-width: var(--measure); padding-top: clamp(32px, 5vh, 56px); border-top: 1px solid #2E3556; }
   .after h3 {
     font-family: var(--display);
     font-weight: 650;
@@ -250,15 +297,19 @@
   .links a { color: var(--moon); }
 
   @media (max-width: 760px) {
-    .slide { grid-template-columns: 1fr; align-items: start; align-content: start; gap: 24px; }
-    .slide { --shot-h: 62svh; }
-    .shot { height: auto; }
-    .shot.plain { aspect-ratio: 16 / 10; }
+    .slide { grid-template-columns: 1fr; grid-template-rows: minmax(0, 1fr) auto; align-items: stretch; gap: 16px; }
+    .slide p { margin-top: .4rem; font-size: .98rem; line-height: 1.5; }
+    .slide .made { margin-top: .5rem; }
+    .tabs { flex-wrap: nowrap; overflow-x: auto; max-width: calc(100vw - var(--gutter)); scrollbar-width: none; margin-right: calc(-1 * var(--gutter)); }
+    .tabs::-webkit-scrollbar { display: none; }
+    .tabs button { flex: none; }
     .hero-inner { max-width: none; }
     .sun { width: 110px; }
   }
 
   @media (prefers-reduced-motion: reduce) {
+    .stack, .page > .enter { transition: none !important; }
+    .page[inert] > .enter { opacity: 1; translate: none; }
     :root[data-phase] .sun { animation: none; opacity: 1; }
     :root[data-ready] .sun, :root[data-ready] .hero, :root[data-ready] .stars { transition: none; }
   }
@@ -266,18 +317,27 @@
 </head>
 <body>
 
-<header class="hero">
+<nav class="dots" aria-label="Pages">
+  <button type="button" data-page="0" aria-label="Page 1: hello" aria-current="true"></button>
+  <button type="button" data-page="1" aria-label="Page 2: things I made"></button>
+  <button type="button" data-page="2" aria-label="Page 3: from before, and contact"></button>
+</nav>
+
+<div class="pages" id="pages">
+<div class="stack" id="stack">
+
+<header class="hero page">
   <div class="stars" aria-hidden="true"></div>
   <div class="sun" aria-hidden="true"></div>
-  <div class="hero-inner">
-    <h1>Hi, I'm Tigran. I make small software for my own day.</h1>
+  <div class="hero-inner enter">
+    <h1>Hi, I'm Ty.</h1>
     <p>Most of these started as something that annoyed me before lunch. Then I kept using them.</p>
     <p class="now" id="now" aria-live="polite"></p>
   </div>
 </header>
 
-<main>
-  <section class="projects" aria-roledescription="carousel" aria-labelledby="projects-title">
+<main class="page" inert>
+  <section class="projects enter" aria-roledescription="carousel" aria-labelledby="projects-title">
     <div class="projects-head">
       <h2 id="projects-title">Things I made</h2>
       <div class="tabs" role="group" aria-label="Jump to a project">
@@ -363,9 +423,10 @@
       <span class="counter" id="counter" aria-live="polite">1 / 8</span>
     </div>
   </section>
+</main>
 
-  <section class="after" aria-label="Older projects and contact">
-    <div class="col">
+<section class="after page" aria-label="Older projects and contact" inert>
+    <div class="col enter">
       <h3>From before</h3>
       <ul class="older">
         <li><a href="https://github.com/tigran3rd/post-n-ghost">Post-n-Ghost</a>, a browser extension that lets you post to social media and nothing else</li>
@@ -383,8 +444,10 @@
         </div>
       </div>
     </div>
-  </section>
-</main>
+</section>
+
+</div>
+</div>
 
 <script>
   document.addEventListener('sun', ({ detail: s }) => {
@@ -448,6 +511,89 @@
       if (i >= 0) go(i);
     });
     addEventListener('resize', () => track.scrollTo({ left: current * track.clientWidth, behavior: 'instant' }));
+  })();
+
+  // Three full-screen pages. The wheel, a swipe, the keyboard or the dots move
+  // exactly one page, with the same slide-up transition every time (CSS above).
+  (() => {
+    const root = document.documentElement;
+    const viewport = document.getElementById('pages');
+    const stack = document.getElementById('stack');
+    const pages = [...stack.children];
+    const dots = [...document.querySelectorAll('.dots button')];
+    const slideIds = [...document.querySelectorAll('.slide')].map(s => '#' + s.id);
+    const DURATION = 900; // matches the .stack transition
+    let index = -1, busyUntil = 0;
+
+    function goPage(i) {
+      i = Math.max(0, Math.min(pages.length - 1, i));
+      if (i === index) return;
+      index = i;
+      busyUntil = performance.now() + DURATION;
+      root.dataset.page = i;
+      stack.style.setProperty('--page', i);
+      pages.forEach((p, j) => p.inert = j !== i);
+      dots.forEach((d, j) => d.setAttribute('aria-current', j === i ? 'true' : 'false'));
+    }
+    const step = dir => { if (performance.now() >= busyUntil) goPage(index + dir); };
+
+    // Wheel and trackpad: one gesture moves one page. A gesture is a stream of
+    // wheel events with no gap over 200 ms, which also swallows trackpad momentum.
+    let lastWheel = 0, sum = 0, used = false;
+    addEventListener('wheel', e => {
+      if (e.ctrlKey) return; // pinch zoom
+      if (Math.abs(e.deltaX) > Math.abs(e.deltaY)) return; // sideways: the slideshow's
+      e.preventDefault();
+      const now = performance.now();
+      if (now - lastWheel > 200) { sum = 0; used = false; }
+      lastWheel = now;
+      if (used) return;
+      sum += e.deltaY;
+      if (Math.abs(sum) > 30 && now >= busyUntil) { used = true; goPage(index + Math.sign(sum)); }
+    }, { passive: false });
+
+    // Touch: a mostly vertical swipe of 50px or more.
+    let start = null;
+    addEventListener('touchstart', e => {
+      const t = e.touches[0];
+      start = e.touches.length === 1 ? { x: t.clientX, y: t.clientY } : null;
+    }, { passive: true });
+    addEventListener('touchmove', e => {
+      if (!start) return;
+      const t = e.touches[0];
+      if (Math.abs(t.clientY - start.y) > Math.abs(t.clientX - start.x)) e.preventDefault();
+    }, { passive: false });
+    addEventListener('touchend', e => {
+      if (!start) return;
+      const t = e.changedTouches[0];
+      const dx = t.clientX - start.x, dy = t.clientY - start.y;
+      start = null;
+      if (Math.abs(dy) > 50 && Math.abs(dy) > Math.abs(dx) * 1.2) step(dy < 0 ? 1 : -1);
+    });
+
+    // Keyboard.
+    addEventListener('keydown', e => {
+      if (e.altKey || e.ctrlKey || e.metaKey || e.repeat) return;
+      const onControl = e.target.closest?.('a, button, input, textarea, select');
+      const dir = { PageDown: 1, ArrowDown: 1, PageUp: -1, ArrowUp: -1 }[e.key]
+        ?? (e.key === ' ' && !onControl ? (e.shiftKey ? -1 : 1) : 0);
+      if (dir) { e.preventDefault(); step(dir); }
+      if (e.key === 'Home' && !onControl) { e.preventDefault(); goPage(0); }
+      if (e.key === 'End' && !onControl) { e.preventDefault(); goPage(pages.length - 1); }
+    });
+
+    dots.forEach((d, i) => d.addEventListener('click', () => goPage(i)));
+
+    // The pages never scroll natively; undo any scroll the browser tries (e.g. find in page).
+    viewport.addEventListener('scroll', () => { viewport.scrollTop = 0; });
+
+    // A link to a project (e.g. /#telly) opens on the slideshow page.
+    const onSlideHash = () => slideIds.includes(location.hash);
+    stack.style.transition = 'none';
+    goPage(onSlideHash() ? 1 : 0);
+    stack.offsetHeight; // apply the starting page without animating
+    stack.style.transition = '';
+    addEventListener('hashchange', () => { if (onSlideHash()) goPage(1); });
   })();
 </script>
 </body>
