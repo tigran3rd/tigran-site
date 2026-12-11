@@ -331,7 +331,7 @@
   <div class="sun" aria-hidden="true"></div>
   <div class="hero-inner enter">
     <h1>Hi, I'm Ty.</h1>
-    <p>Most of these started as something that annoyed me before lunch. Then I kept using them.</p>
+    <p>Scroll for a few of the things I made recently.</p>
     <p class="now" id="now" aria-live="polite"></p>
   </div>
 </header>
@@ -451,7 +451,8 @@
 
 <script>
   document.addEventListener('sun', ({ detail: s }) => {
-    document.getElementById('now').innerHTML = `It's <time>${s.localTime}</time> where I am. ${s.sentence}`;
+    // "7:13 pm" -> "7:13pm"
+    document.getElementById('now').innerHTML = `It's <time>${s.localTime.replace(/\s+/g, '')}</time> where I am.`;
   });
 
   // Project slideshow: scroll-snap track, buttons, name tabs, arrow keys, #hash links.
